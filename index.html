@@ -52,6 +52,36 @@
     }
     .balance-value { color: var(--accent); }
 
+    /* Выбор кейса */
+    .cases {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .case-tab {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 2px solid transparent;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .case-tab .c-emoji { font-size: 24px; }
+    .case-tab .c-price { font-size: 11px; opacity: .7; font-weight: 500; }
+    .case-tab.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 8px rgba(46, 166, 255, .35);
+    }
+
     /* Лента рулетки */
     .roulette-wrap {
       position: relative;
@@ -160,6 +190,9 @@
     <span class="balance-value"><span id="balance">1000</span> 🪙</span>
   </div>
 
+  <!-- НОВОЕ: выбор кейса -->
+  <div class="cases" id="caseTabs"></div>
+
   <div class="roulette-wrap">
     <div class="roulette" id="roulette"></div>
   </div>
@@ -185,8 +218,10 @@
     }
 
     // ---------- Пул предметов и шансы ----------
-    // chance — вес (не обязательно проценты), ценность — награда в монетах
-    const ITEMS = [
+    // chance — вес (не обязательно проценты), value — награда в монетах
+
+    // Старый кейс — без изменений
+    const CASE_STARTER_ITEMS = [
       { name: 'Камень',      emoji: '🪨', rarity: 'common', chance: 50,  value: 10  },
       { name: 'Доска',       emoji: '🪵', rarity: 'common', chance: 25,  value: 30  },
       { name: 'Ключ',        emoji: '🔑', rarity: 'rare',   chance: 12,  value: 80  },
@@ -196,7 +231,44 @@
       { name: 'Алмаз',       emoji: '💎', rarity: 'mythic', chance: 0.2, value: 5000 },
     ];
 
-    const SPIN_COST = 100;
+    // НОВОЕ: предметы новых кейсов
+    const CASE_RARE_ITEMS = [
+      { name: 'Подарок',     emoji: '🎁', rarity: 'common', chance: 45, value: 40  },
+      { name: 'Мишка',       emoji: '🧸', rarity: 'common', chance: 25, value: 120 },
+      { name: 'Наушники',    emoji: '🎧', rarity: 'rare',   chance: 15, value: 250 },
+      { name: 'Джойстик',    emoji: '🕹️', rarity: 'epic',   chance: 9,  value: 600 },
+      { name: 'Самокат',     emoji: '🛴', rarity: 'epic',   chance: 4,  value: 1200 },
+      { name: 'Мотоцикл',    emoji: '🏍️', rarity: 'legend', chance: 1.5, value: 3500 },
+      { name: 'Спорткар',    emoji: '🚗', rarity: 'mythic', chance: 0.4, value: 12000 },
+    ];
+
+    const CASE_EPIC_ITEMS = [
+      { name: 'Билет',       emoji: '🎟️', rarity: 'common', chance: 30, value: 100 },
+      { name: 'Очки',        emoji: '🕶️', rarity: 'rare',   chance: 25, value: 300 },
+      { name: 'Часы',        emoji: '⌚', rarity: 'rare',   chance: 18, value: 700 },
+      { name: 'Гитара',      emoji: '🎸', rarity: 'epic',   chance: 12, value: 1500 },
+      { name: 'Трофей',      emoji: '🏆', rarity: 'epic',   chance: 6,  value: 2600 },
+      { name: 'Болид',       emoji: '🏎️', rarity: 'legend', chance: 2,  value: 7000 },
+      { name: 'Ракета',      emoji: '🚀', rarity: 'mythic', chance: 0.5, value: 22000 },
+    ];
+
+    const CASE_LEGEND_ITEMS = [
+      { name: 'Статуэтка',   emoji: '🗿', rarity: 'common', chance: 25, value: 300  },
+      { name: 'Медаль',      emoji: '🥇', rarity: 'rare',   chance: 20, value: 900  },
+      { name: 'Картина',     emoji: '🖼️', rarity: 'epic',   chance: 13, value: 2500 },
+      { name: 'Дракон',      emoji: '🐉', rarity: 'legend', chance: 5,  value: 9000 },
+      { name: 'Единорог',    emoji: '🦄', rarity: 'legend', chance: 2,  value: 16000 },
+      { name: 'Феникс',      emoji: '🔥', rarity: 'mythic', chance: 0.6, value: 45000 },
+    ];
+
+    // НОВОЕ: список кейсов (первый — старый, цена и пул не менялись)
+    const CASES = [
+      { id: 'starter', name: 'Обычный',     emoji: '📦', cost: 100,  items: CASE_STARTER_ITEMS },
+      { id: 'rare',    name: 'Редкий',      emoji: '🎁', cost: 250,  items: CASE_RARE_ITEMS },
+      { id: 'epic',    name: 'Эпический',   emoji: '🧿', cost: 600,  items: CASE_EPIC_ITEMS },
+      { id: 'legend',  name: 'Легендарный', emoji: '🔮', cost: 1500, items: CASE_LEGEND_ITEMS },
+    ];
+
     const START_BALANCE = 1000;
     const STRIP_LEN = 60;          // длина ленты
     const WINNER_INDEX = 50;       // позиция выигрышного предмета в ленте
@@ -213,6 +285,11 @@
     const spinBtn = document.getElementById('spinBtn');
     const resultEl = document.getElementById('result');
     const rouletteEl = document.getElementById('roulette');
+    const caseTabsEl = document.getElementById('caseTabs');
+
+    // НОВОЕ: текущий выбранный кейс
+    let currentCase = CASES[0];
+
     balanceEl.textContent = balance;
 
     function saveBalance() {
@@ -221,14 +298,14 @@
     }
 
     // ---------- Выбор предмета по весам ----------
-    function pickItem() {
-      const total = ITEMS.reduce((s, i) => s + i.chance, 0);
+    function pickItem(pool) {
+      const total = pool.reduce((s, i) => s + i.chance, 0);
       let r = Math.random() * total;
-      for (const item of ITEMS) {
+      for (const item of pool) {
         r -= item.chance;
         if (r <= 0) return item;
       }
-      return ITEMS[0];
+      return pool[0];
     }
 
     // ---------- Построение ленты ----------
@@ -237,7 +314,7 @@
       rouletteEl.style.transform = 'translateX(0)';
       rouletteEl.innerHTML = '';
       for (let i = 0; i < STRIP_LEN; i++) {
-        const item = i === WINNER_INDEX ? winner : pickItem();
+        const item = i === WINNER_INDEX ? winner : pickItem(currentCase.items);
         const div = document.createElement('div');
         div.className = 'item ' + item.rarity;
         div.innerHTML =
@@ -253,18 +330,18 @@
 
     function spin() {
       if (spinning) return;
-      if (balance < SPIN_COST) {
+      if (balance < currentCase.cost) {
         resultEl.textContent = 'Недостаточно монет 🪙';
         return;
       }
 
-      balance -= SPIN_COST;
+      balance -= currentCase.cost;
       saveBalance();
       spinning = true;
       spinBtn.disabled = true;
       resultEl.textContent = '';
 
-      const winner = pickItem();
+      const winner = pickItem(currentCase.items);
       buildStrip(winner);
 
       // Позиция, на которой остановится указатель (центр карточки + случайный сдвиг внутри неё)
@@ -303,6 +380,7 @@
         if (tg && tg.initData) {
           tg.sendData(JSON.stringify({
             action: 'case_open',
+            case: currentCase.id,
             prize: winner.name,
             value: winner.value
           }));
@@ -312,12 +390,38 @@
 
     spinBtn.addEventListener('click', spin);
 
+    // ---------- НОВОЕ: панель выбора кейса ----------
+    function renderCases() {
+      caseTabsEl.innerHTML = '';
+      for (const c of CASES) {
+        const tab = document.createElement('div');
+        tab.className = 'case-tab' + (c === currentCase ? ' active' : '');
+        tab.innerHTML =
+          `<span class="c-emoji">${c.emoji}</span>` +
+          `<span>${c.name}</span>` +
+          `<span class="c-price">${c.cost} 🪙</span>`;
+        tab.addEventListener('click', () => {
+          if (spinning) return;
+          currentCase = c;
+          resultEl.textContent = '';
+          renderCases();
+          renderOdds();
+          updateSpinBtn();
+        });
+        caseTabsEl.appendChild(tab);
+      }
+    }
+
+    function updateSpinBtn() {
+      spinBtn.textContent = `Открыть кейс «${currentCase.name}» · ${currentCase.cost} 🪙`;
+    }
+
     // ---------- Панель шансов ----------
     function renderOdds() {
-      const total = ITEMS.reduce((s, i) => s + i.chance, 0);
+      const total = currentCase.items.reduce((s, i) => s + i.chance, 0);
       const list = document.getElementById('oddsList');
       list.innerHTML = '';
-      for (const item of ITEMS) {
+      for (const item of currentCase.items) {
         const pct = (item.chance / total * 100);
         const row = document.createElement('div');
         row.className = 'odds-row';
@@ -329,6 +433,8 @@
         list.appendChild(row);
       }
     }
+    renderCases();
+    updateSpinBtn();
     renderOdds();
   </script>
 </body>
