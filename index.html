@@ -4,14 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Рулетка кейса</title>
+  <title>Кейсы Telegram</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #ffffff;
-      --text: #000000;
-      --card: #f2f2f2;
-      --accent: #2ea6ff;
+      --bg: #f4f6fb;
+      --bg2: #ffffff;
+      --text: #0f1523;
+      --card: #ffffff;
+      --accent: #6c5ce7;
+      --accent2: #a29bfe;
+      --muted: #8a90a3;
       /* Цвета редкости */
       --common: #b0bec5;
       --rare: #4fc3f7;
@@ -20,10 +23,13 @@
       --mythic: #ff5252;
     }
     .dark {
-      --bg: #17212b;
-      --text: #ffffff;
-      --card: #232f3d;
-      --accent: #64b5ef;
+      --bg: #0f1523;
+      --bg2: #172033;
+      --text: #f1f3fa;
+      --card: #1c2740;
+      --accent: #7d6dff;
+      --accent2: #a29bfe;
+      --muted: #7f88a0;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,12 +37,21 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
+      padding: 14px 14px 28px;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
 
-    h1 { font-size: 20px; text-align: center; margin-bottom: 12px; }
+    /* Шапка */
+    .header {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 20px;
+      padding: 16px 18px;
+      color: #fff;
+      margin-bottom: 14px;
+    }
+    .header h1 { font-size: 19px; font-weight: 700; }
+    .header p { font-size: 12px; opacity: .85; margin-top: 3px; }
 
     /* Баланс */
     .balance-bar {
@@ -44,53 +59,53 @@
       justify-content: space-between;
       align-items: center;
       background: var(--card);
-      border-radius: 14px;
-      padding: 12px 16px;
-      margin-bottom: 16px;
-      font-size: 16px;
+      border-radius: 16px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+      font-size: 15px;
       font-weight: 600;
+      box-shadow: 0 2px 10px rgba(0,0,0,.05);
     }
-    .balance-value { color: var(--accent); }
+    .balance-value { color: var(--accent); font-size: 17px; }
 
-    /* Выбор кейса */
+    /* Кейсы — сетка 2 на N */
     .cases {
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 16px;
-      overflow-x: auto;
-      padding-bottom: 2px;
     }
     .case-tab {
-      flex: none;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      padding: 10px 12px;
-      border-radius: 14px;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 11px 13px;
+      border-radius: 16px;
       background: var(--card);
       border: 2px solid transparent;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text);
       cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,.04);
+      transition: transform .12s;
     }
-    .case-tab .c-emoji { font-size: 24px; }
-    .case-tab .c-price { font-size: 11px; opacity: .7; font-weight: 500; }
+    .case-tab:active { transform: scale(.97); }
+    .case-tab .c-emoji { font-size: 22px; }
+    .case-tab .c-name { font-size: 12px; font-weight: 700; color: var(--text); }
+    .case-tab .c-price { font-size: 11px; font-weight: 600; color: var(--muted); }
     .case-tab.active {
       border-color: var(--accent);
-      box-shadow: 0 0 8px rgba(46, 166, 255, .35);
+      box-shadow: 0 0 0 3px rgba(108, 92, 231, .15);
     }
 
     /* Лента рулетки */
     .roulette-wrap {
       position: relative;
       background: var(--card);
-      border-radius: 14px;
+      border-radius: 18px;
       overflow: hidden;
-      padding: 14px 0;
+      padding: 16px 0;
+      box-shadow: 0 2px 10px rgba(0,0,0,.05);
     }
-    /* Указатель по центру */
     .roulette-wrap::after {
       content: '';
       position: absolute;
@@ -102,7 +117,7 @@
       background: var(--accent);
       border-radius: 2px;
       z-index: 2;
-      box-shadow: 0 0 8px var(--accent);
+      box-shadow: 0 0 10px var(--accent);
     }
     .roulette {
       display: flex;
@@ -114,9 +129,9 @@
     }
     .item {
       flex: 0 0 96px;
-      height: 110px;
-      border-radius: 12px;
-      background: var(--bg);
+      height: 112px;
+      border-radius: 14px;
+      background: var(--bg2);
       border: 3px solid var(--common);
       display: flex;
       flex-direction: column;
@@ -125,7 +140,7 @@
       gap: 4px;
     }
     .item .emoji { font-size: 30px; }
-    .item .name { font-size: 11px; text-align: center; padding: 0 4px; }
+    .item .name { font-size: 10px; text-align: center; padding: 0 4px; line-height: 1.2; }
     .item .value { font-size: 12px; font-weight: 700; opacity: .85; }
     .item.common { border-color: var(--common); }
     .item.rare { border-color: var(--rare); }
@@ -136,46 +151,51 @@
     /* Кнопка и результат */
     #spinBtn {
       width: 100%;
-      padding: 14px;
+      padding: 15px;
       margin-top: 16px;
       border: none;
-      border-radius: 12px;
-      font-size: 16px;
-      font-weight: 600;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
       color: #fff;
-      background: var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
       cursor: pointer;
+      box-shadow: 0 4px 14px rgba(108, 92, 231, .35);
     }
-    #spinBtn:disabled { opacity: .5; }
+    #spinBtn:disabled { opacity: .5; box-shadow: none; }
 
     .result {
       margin-top: 14px;
       text-align: center;
       min-height: 44px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 10px;
     }
 
     /* Шансы выпадения */
     .odds {
       margin-top: 16px;
       background: var(--card);
-      border-radius: 14px;
-      padding: 12px 16px;
+      border-radius: 16px;
+      padding: 13px 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.05);
     }
-    .odds h2 { font-size: 14px; margin-bottom: 8px; opacity: .7; }
+    .odds h2 { font-size: 13px; margin-bottom: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
     .odds-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 6px;
-      font-size: 13px;
+      margin-bottom: 7px;
+      font-size: 12px;
     }
-    .odds-row .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+    .odds-row .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
     .odds-row .bar {
       flex: 1;
       height: 6px;
-      background: var(--bg);
+      background: var(--bg2);
       border-radius: 3px;
       overflow: hidden;
     }
@@ -183,22 +203,24 @@
   </style>
 </head>
 <body>
-  <h1>🎁 Открытие кейса</h1>
+  <div class="header">
+    <h1>🎁 Кейсы Telegram</h1>
+    <p>Открывай кейсы и собирай подарки и NFT</p>
+  </div>
 
   <div class="balance-bar">
     <span>Баланс</span>
     <span class="balance-value"><span id="balance">1000</span> 🪙</span>
   </div>
 
-  <!-- НОВОЕ: выбор кейса -->
   <div class="cases" id="caseTabs"></div>
 
   <div class="roulette-wrap">
     <div class="roulette" id="roulette"></div>
   </div>
 
-  <button id="spinBtn">Открыть кейс · 100 🪙</button>
-  <div class="result" id="result"></div>
+  <button id="spinBtn">Открыть кейс</button>
+  <div class="result" id="result">Выбери кейс и открывай!</div>
 
   <div class="odds">
     <h2>Шансы выпадения</h2>
@@ -218,68 +240,145 @@
     }
 
     // ---------- Пул предметов и шансы ----------
-    // chance — вес (не обязательно проценты), value — награда в монетах
+    // chance — вес, value — награда в монетах
+    // Подарки и NFT-подарки Telegram 🎁
 
-    // Старый кейс — без изменений
-    const CASE_STARTER_ITEMS = [
-      { name: 'Камень',      emoji: '🪨', rarity: 'common', chance: 50,  value: 10  },
-      { name: 'Доска',       emoji: '🪵', rarity: 'common', chance: 25,  value: 30  },
-      { name: 'Ключ',        emoji: '🔑', rarity: 'rare',   chance: 12,  value: 80  },
-      { name: 'Компас',      emoji: '🧭', rarity: 'rare',   chance: 7,   value: 150 },
-      { name: 'Кольцо',      emoji: '💍', rarity: 'epic',   chance: 4,   value: 400 },
-      { name: 'Корона',      emoji: '👑', rarity: 'legend', chance: 1.8, value: 1200 },
-      { name: 'Алмаз',       emoji: '💎', rarity: 'mythic', chance: 0.2, value: 5000 },
+    const CASE_SURPRISE_ITEMS = [
+      { name: 'Конфета',           emoji: '🍬', rarity: 'common', chance: 60,   value: 5 },
+      { name: 'Сердечко',          emoji: '❤️', rarity: 'common', chance: 25,   value: 12 },
+      { name: 'Роза',              emoji: '🌹', rarity: 'rare',   chance: 10,   value: 50 },
+      { name: 'Мишка',             emoji: '🧸', rarity: 'rare',   chance: 4,    value: 120 },
+      { name: 'Букет',             emoji: '💐', rarity: 'epic',   chance: 0.8,  value: 400 },
+      { name: 'Кольцо',            emoji: '💍', rarity: 'legend', chance: 0.18, value: 1500 },
+      { name: 'Алмаз',             emoji: '💎', rarity: 'mythic', chance: 0.02, value: 8000 },
     ];
 
-    // НОВОЕ: предметы новых кейсов
-    const CASE_RARE_ITEMS = [
-      { name: 'Подарок',     emoji: '🎁', rarity: 'common', chance: 45, value: 40  },
-      { name: 'Мишка',       emoji: '🧸', rarity: 'common', chance: 25, value: 120 },
-      { name: 'Наушники',    emoji: '🎧', rarity: 'rare',   chance: 15, value: 250 },
-      { name: 'Джойстик',    emoji: '🕹️', rarity: 'epic',   chance: 9,  value: 600 },
-      { name: 'Самокат',     emoji: '🛴', rarity: 'epic',   chance: 4,  value: 1200 },
-      { name: 'Мотоцикл',    emoji: '🏍️', rarity: 'legend', chance: 1.5, value: 3500 },
-      { name: 'Спорткар',    emoji: '🚗', rarity: 'mythic', chance: 0.4, value: 12000 },
+    const CASE_ROMANCE_ITEMS = [
+      { name: 'Сердечко',          emoji: '❤️', rarity: 'common', chance: 45,   value: 8 },
+      { name: 'Роза',              emoji: '🌹', rarity: 'common', chance: 30,   value: 60 },
+      { name: 'Букет',             emoji: '💐', rarity: 'rare',   chance: 15,   value: 150 },
+      { name: 'Любовное письмо',   emoji: '💌', rarity: 'rare',   chance: 7,    value: 300 },
+      { name: 'Вечная роза',       emoji: '🌹', rarity: 'epic',   chance: 2.5,  value: 900 },
+      { name: 'Купидон',           emoji: '❤️‍🔥', rarity: 'legend', chance: 0.45, value: 3000 },
+      { name: 'Кольцо-печатка',    emoji: '💍', rarity: 'mythic', chance: 0.05, value: 12000 },
     ];
 
-    const CASE_EPIC_ITEMS = [
-      { name: 'Билет',       emoji: '🎟️', rarity: 'common', chance: 30, value: 100 },
-      { name: 'Очки',        emoji: '🕶️', rarity: 'rare',   chance: 25, value: 300 },
-      { name: 'Часы',        emoji: '⌚', rarity: 'rare',   chance: 18, value: 700 },
-      { name: 'Гитара',      emoji: '🎸', rarity: 'epic',   chance: 12, value: 1500 },
-      { name: 'Трофей',      emoji: '🏆', rarity: 'epic',   chance: 6,  value: 2600 },
-      { name: 'Болид',       emoji: '🏎️', rarity: 'legend', chance: 2,  value: 7000 },
-      { name: 'Ракета',      emoji: '🚀', rarity: 'mythic', chance: 0.5, value: 22000 },
+    const CASE_TOYS_ITEMS = [
+      { name: 'Мишка',             emoji: '🧸', rarity: 'common', chance: 55,   value: 10 },
+      { name: 'Плюшевый Пепе',     emoji: '🐸', rarity: 'common', chance: 20,   value: 80 },
+      { name: 'Утёнок',            emoji: '🦆', rarity: 'rare',   chance: 15,   value: 150 },
+      { name: 'Шут',               emoji: '🃏', rarity: 'epic',   chance: 6,    value: 500 },
+      { name: 'Ракушка',           emoji: '🐚', rarity: 'epic',   chance: 3,    value: 1200 },
+      { name: 'Желейный зайчик',   emoji: '🐰', rarity: 'legend', chance: 0.8,  value: 4000 },
+      { name: 'Кепка Дурова',      emoji: '🧢', rarity: 'mythic', chance: 0.1,  value: 15000 },
     ];
 
-    const CASE_LEGEND_ITEMS = [
-      { name: 'Статуэтка',   emoji: '🗿', rarity: 'common', chance: 25, value: 300  },
-      { name: 'Медаль',      emoji: '🥇', rarity: 'rare',   chance: 20, value: 900  },
-      { name: 'Картина',     emoji: '🖼️', rarity: 'epic',   chance: 13, value: 2500 },
-      { name: 'Дракон',      emoji: '🐉', rarity: 'legend', chance: 5,  value: 9000 },
-      { name: 'Единорог',    emoji: '🦄', rarity: 'legend', chance: 2,  value: 16000 },
-      { name: 'Феникс',      emoji: '🔥', rarity: 'mythic', chance: 0.6, value: 45000 },
+    const CASE_PARTY_ITEMS = [
+      { name: 'Торт',              emoji: '🎂', rarity: 'common', chance: 45,   value: 20 },
+      { name: 'Салют',             emoji: '🎆', rarity: 'common', chance: 25,   value: 70 },
+      { name: 'Шарик',             emoji: '🎈', rarity: 'rare',   chance: 20,   value: 150 },
+      { name: 'Зелье',             emoji: '🧪', rarity: 'epic',   chance: 7,    value: 600 },
+      { name: 'Вечная свеча',      emoji: '🕯️', rarity: 'epic',   chance: 2.5,  value: 1800 },
+      { name: 'Мини-Оскар',        emoji: '🏆', rarity: 'legend', chance: 0.5,  value: 6000 },
+      { name: 'Котёл',             emoji: '🍲', rarity: 'mythic', chance: 0.05, value: 20000 },
     ];
 
-    // НОВОЕ: список кейсов (первый — старый, цена и пул не менялись)
+    const CASE_SPACE_ITEMS = [
+      { name: 'Звезда',            emoji: '⭐', rarity: 'common', chance: 40,   value: 60 },
+      { name: 'Ракета',            emoji: '🚀', rarity: 'common', chance: 30,   value: 300 },
+      { name: 'НЛО',               emoji: '🛸', rarity: 'rare',   chance: 18,   value: 800 },
+      { name: 'Комета',            emoji: '☄️', rarity: 'rare',   chance: 8,    value: 2000 },
+      { name: 'Космонавт',         emoji: '👨‍🚀', rarity: 'epic', chance: 3,    value: 4000 },
+      { name: 'Лампа джина',       emoji: '🪔', rarity: 'legend', chance: 0.8,  value: 12000 },
+      { name: 'Космическое кольцо', emoji: '💫', rarity: 'mythic', chance: 0.15, value: 40000 },
+    ];
+
+    const CASE_CRYSTAL_ITEMS = [
+      { name: 'Кристалл',          emoji: '💠', rarity: 'common', chance: 45,   value: 120 },
+      { name: 'Алмаз',             emoji: '💎', rarity: 'common', chance: 25,   value: 500 },
+      { name: 'Снежинка',          emoji: '❄️', rarity: 'rare',   chance: 20,   value: 900 },
+      { name: 'Швейцарские часы',  emoji: '⌚', rarity: 'epic',   chance: 7,    value: 3000 },
+      { name: 'Браслет',           emoji: '📿', rarity: 'epic',   chance: 2.5,  value: 8000 },
+      { name: 'Цветок-череп',      emoji: '💀', rarity: 'legend', chance: 0.7,  value: 20000 },
+      { name: 'Чемпион',           emoji: '🥇', rarity: 'mythic', chance: 0.1,  value: 60000 },
+    ];
+
+    const CASE_MYSTERY_ITEMS = [
+      { name: 'Хрустальный шар',   emoji: '🔮', rarity: 'common', chance: 45,   value: 250 },
+      { name: 'Зелье',             emoji: '🧪', rarity: 'common', chance: 25,   value: 1000 },
+      { name: 'Ракушка',           emoji: '🐚', rarity: 'rare',   chance: 18,   value: 2500 },
+      { name: 'Проклятие',         emoji: '⚡', rarity: 'epic',   chance: 8,    value: 6000 },
+      { name: 'Драгоценный персик', emoji: '🍑', rarity: 'epic',  chance: 3,    value: 10000 },
+      { name: 'Дуров',             emoji: '🎩', rarity: 'legend', chance: 0.8,  value: 30000 },
+      { name: 'Пойманное сердце',  emoji: '🖤', rarity: 'mythic', chance: 0.12, value: 80000 },
+    ];
+
+    const CASE_ROYAL_ITEMS = [
+      { name: 'Корона',            emoji: '👑', rarity: 'common', chance: 45,   value: 500 },
+      { name: 'Медаль',            emoji: '🥇', rarity: 'common', chance: 25,   value: 1500 },
+      { name: 'Канделябр',         emoji: '🕯️', rarity: 'rare',  chance: 18,   value: 3000 },
+      { name: 'Героический шлем',  emoji: '🪖', rarity: 'epic',   chance: 8,    value: 8000 },
+      { name: 'Поцелованное сердце', emoji: '💗', rarity: 'epic', chance: 3,    value: 15000 },
+      { name: 'Соблазнительное сердце', emoji: '💜', rarity: 'legend', chance: 0.8, value: 35000 },
+      { name: 'Вечная роза (NFT)', emoji: '🌹', rarity: 'mythic', chance: 0.12, value: 100000 },
+    ];
+
     const CASES = [
-      { id: 'starter', name: 'Обычный',     emoji: '📦', cost: 100,  items: CASE_STARTER_ITEMS },
-      { id: 'rare',    name: 'Редкий',      emoji: '🎁', cost: 250,  items: CASE_RARE_ITEMS },
-      { id: 'epic',    name: 'Эпический',   emoji: '🧿', cost: 600,  items: CASE_EPIC_ITEMS },
-      { id: 'legend',  name: 'Легендарный', emoji: '🔮', cost: 1500, items: CASE_LEGEND_ITEMS },
+      { id: 'surprise', name: 'Сюрприз',       emoji: '🎁', cost: 25,   items: CASE_SURPRISE_ITEMS },
+      { id: 'romance',  name: 'Романтика',     emoji: '🌹', cost: 40,   items: CASE_ROMANCE_ITEMS },
+      { id: 'toys',     name: 'Игрушечный',    emoji: '🧸', cost: 60,   items: CASE_TOYS_ITEMS },
+      { id: 'party',    name: 'Праздничный',   emoji: '🎉', cost: 100,  items: CASE_PARTY_ITEMS },
+      { id: 'space',    name: 'Космический',   emoji: '🚀', cost: 200,  items: CASE_SPACE_ITEMS },
+      { id: 'crystal',  name: 'Кристальный',   emoji: '💎', cost: 350,  items: CASE_CRYSTAL_ITEMS },
+      { id: 'mystery',  name: 'Тайный',        emoji: '🔮', cost: 600,  items: CASE_MYSTERY_ITEMS },
+      { id: 'royal',    name: 'Королевский',   emoji: '👑', cost: 1000, items: CASE_ROYAL_ITEMS },
     ];
 
-    const START_BALANCE = 1000;
-    const STRIP_LEN = 60;          // длина ленты
-    const WINNER_INDEX = 50;       // позиция выигрышного предмета в ленте
-    const ITEM_W = 96, GAP = 10;   // размеры карточки, должны совпадать с CSS
+    const START_BALANCE = 100;
+    const STRIP_LEN = 60;
+    const WINNER_INDEX = 50;
+    const ITEM_W = 96, GAP = 10;
+
+    // ---------- Сервер (заполним, когда будет адрес Render) ----------
+    const API = ''; // например: 'https://tg-case-bot.onrender.com'
+    const userId = tg?.initDataUnsafe?.user?.id || 0;
+
+    async function serverGet(path) {
+      if (!API) return null;
+      try {
+        const r = await fetch(`${API}${path}`);
+        return await r.json();
+      } catch (e) { return null; }
+    }
+
+    async function loadBalance() {
+      if (API && userId) {
+        const j = await serverGet(`/balance?user_id=${userId}`);
+        if (j && j.coins !== undefined) { balance = j.coins; }
+      }
+      saveBalance();
+    }
+
+    async function spendOnServer(amount) {
+      if (!API || !userId) return true; // офлайн-режим
+      const j = await serverGet(`/spend?user_id=${userId}&amount=${amount}`);
+      if (j && j.ok) { balance = j.coins; saveBalance(); return true; }
+      if (j && j.ok === false) return false;
+      return true; // сервер молчит — играем по-старому
+    }
+
+    async function addOnServer(amount) {
+      if (!API || !userId) return;
+      const j = await serverGet(`/add?user_id=${userId}&amount=${amount}`);
+      if (j && j.coins !== undefined) { balance = j.coins; saveBalance(); }
+    }
 
     // ---------- Баланс ----------
     let balance = START_BALANCE;
     try {
       const saved = localStorage.getItem('case_balance');
       if (saved !== null) balance = parseInt(saved, 10);
-    } catch (e) { /* localStorage может быть недоступен в приватном режиме */ }
+    } catch (e) {}
 
     const balanceEl = document.getElementById('balance');
     const spinBtn = document.getElementById('spinBtn');
@@ -287,10 +386,10 @@
     const rouletteEl = document.getElementById('roulette');
     const caseTabsEl = document.getElementById('caseTabs');
 
-    // НОВОЕ: текущий выбранный кейс
     let currentCase = CASES[0];
 
     balanceEl.textContent = balance;
+    loadBalance();
 
     function saveBalance() {
       balanceEl.textContent = balance;
@@ -328,12 +427,15 @@
     // ---------- Прокрутка ----------
     let spinning = false;
 
-    function spin() {
+    async function spin() {
       if (spinning) return;
       if (balance < currentCase.cost) {
-        resultEl.textContent = 'Недостаточно монет 🪙';
+        resultEl.textContent = 'Недостаточно монет 🪙 — пополни через бота: /deposit';
         return;
       }
+
+      const ok = await spendOnServer(currentCase.cost);
+      if (!ok) { resultEl.textContent = 'Ошибка списания 🪙'; return; }
 
       balance -= currentCase.cost;
       saveBalance();
@@ -344,11 +446,9 @@
       const winner = pickItem(currentCase.items);
       buildStrip(winner);
 
-      // Позиция, на которой остановится указатель (центр карточки + случайный сдвиг внутри неё)
       const jitter = (Math.random() - 0.5) * (ITEM_W * 0.6);
       const offset = WINNER_INDEX * (ITEM_W + GAP) - rouletteEl.parentElement.clientWidth / 2 + ITEM_W / 2 - jitter;
 
-      // Небольшая задержка, чтобы сброс transform применился до анимации
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           rouletteEl.classList.add('animate');
@@ -356,14 +456,13 @@
         });
       });
 
-      // Тикающая вибрация во время прокрутки
       const tick = setInterval(() => {
         tg && tg.HapticFeedback.selectionChanged();
       }, 350);
       setTimeout(() => clearInterval(tick), 4600);
 
-      // Результат после остановки
-      setTimeout(() => {
+      setTimeout(async () => {
+        await addOnServer(winner.value);
         balance += winner.value;
         saveBalance();
         spinning = false;
@@ -373,10 +472,9 @@
           `Выпало: <span style="color:var(--${winner.rarity})">${winner.emoji} ${winner.name}</span>` +
           ` · +${winner.value} 🪙`;
         tg && tg.HapticFeedback.notificationOccurred(
-          winner.value >= 400 ? 'success' : 'warning'
+          winner.value >= 1000 ? 'success' : 'warning'
         );
 
-        // Отправляем результат боту (работает только внутри Telegram)
         if (tg && tg.initData) {
           tg.sendData(JSON.stringify({
             action: 'case_open',
@@ -390,7 +488,7 @@
 
     spinBtn.addEventListener('click', spin);
 
-    // ---------- НОВОЕ: панель выбора кейса ----------
+    // ---------- Панель выбора кейса ----------
     function renderCases() {
       caseTabsEl.innerHTML = '';
       for (const c of CASES) {
@@ -398,7 +496,7 @@
         tab.className = 'case-tab' + (c === currentCase ? ' active' : '');
         tab.innerHTML =
           `<span class="c-emoji">${c.emoji}</span>` +
-          `<span>${c.name}</span>` +
+          `<span class="c-name">${c.name}</span>` +
           `<span class="c-price">${c.cost} 🪙</span>`;
         tab.addEventListener('click', () => {
           if (spinning) return;
@@ -407,6 +505,7 @@
           renderCases();
           renderOdds();
           updateSpinBtn();
+          caseTabsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
         caseTabsEl.appendChild(tab);
       }
@@ -427,9 +526,9 @@
         row.className = 'odds-row';
         row.innerHTML =
           `<span class="dot" style="background:var(--${item.rarity})"></span>` +
-          `<span style="min-width:64px">${item.emoji} ${item.name}</span>` +
-          `<span class="bar"><i style="width:${pct.toFixed(1)}%;background:var(--${item.rarity})"></i></span>` +
-          `<span style="min-width:44px;text-align:right">${pct.toFixed(1)}%</span>`;
+          `<span style="min-width:110px">${item.emoji} ${item.name}</span>` +
+          `<span class="bar"><i style="width:${Math.max(pct, 1).toFixed(1)}%;background:var(--${item.rarity})"></i></span>` +
+          `<span style="min-width:46px;text-align:right">${pct < 1 ? pct.toFixed(2) : pct.toFixed(1)}%</span>`;
         list.appendChild(row);
       }
     }
