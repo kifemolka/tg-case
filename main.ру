@@ -1,0 +1,98 @@
+import os, sqlite3, asyncio
+from aiohttp import web
+from aiogram import Bot, Dispatcher, Router, F
+from aiogram.types import Message, PreCheckoutQuery, LabeledPrice
+from aiogram.filters import Command, CommandObject
+
+TOKEN = os.environ["BOT_TOKEN"]          # токен зададим на хостинге
+STAR_RATE = 100                          # 1 звезда = 100 монет 🪙
+
+bot = Bot(TOKEN)
+dp = Dispatcher()
+router = Router()
+dp.include_router(router)
+
+db = sqlite3.connect("data.db", check_same_thread=False)
+db.execute("CREATE TABLE IF NOT EXISTS balances (user_id INTEGER PRIMARY KEY, coins INTEGER NOT NULL DEFAULT 0)")
+db.commit()
+
+def get_coins(uid):
+    row = db.execute("SELECT coins FROM balances WHERE user_id=?", (uid,)).fetchone()
+    return row[0] if row else 0
+
+def add_coins(uid, delta):
+    db.execute(
+        "INSERT INTO balances (user_id, coins) VALUES (?, ?) "
+        "ON CONFLICT(user_id) DO UPDATE SET coins = coins + ?",
+        (uid, delta, delta))
+    db.commit()
+
+# ---------- Команды бота ----------
+@router.message(Command("start"))
+async def start(message: Message):
+    await message.answer(
+        "Привет! 🎁\n"
+        "Открывай кейсы в мини-приложении (кнопка в меню).\n\n"
+        "Пополнить баланс: /deposit 10 — цифра любая, минимум 1 звезда ⭐")
+
+@router.message(Command("deposit"))
+async def deposit(message: Message, command: CommandObject):
+    try:
+        stars = int(command.args or "")
+    except ValueError:
+        stars = 0
+    if stars < 1 or stars > 10000:
+        await message.answer("Напиши сумму звёзд: /deposit 5 (от 1 до 10000) ⭐")
+        return
+    await message.answer_invoice(
+        title="Пополнение баланса",
+        description=f"{stars * STAR_RATE} монет для кейсов",
+        payload=f"dep:{stars}",
+        currency="XTR",                                   # звёзды Telegram
+        prices=[LabeledPrice(label="XTR", amount=stars)], # количество звёзд
+    )
+
+@router.pre_checkout_query()
+async def pre_checkout(query: PreCheckoutQuery):
+    await query.answer(ok=True)   # подтверждаем платёж
+
+@router.message(F.successful_payment)
+async def paid(message: Message):
+    stars = message.successful_payment.total_amount
+    add_coins(message.from_user.id, stars * STAR_RATE)
+    await message.answer(
+        f"⭐ Спасибо! Начислено {stars * STAR_RATE} 🪙\n"
+        f"Баланс: {get_coins(message.from_user.id)} 🪙")
+
+# ---------- HTTP для мини-аппа ----------
+async def balance(request):
+    uid = int(request.query["user_id"])
+    return web.json_response({"coins": get_coins(uid)})
+
+async def spend(request):
+    uid = int(request.query["user_id"])
+    amount = int(request.query["amount"])
+    if get_coins(uid) < amount:
+        return web.json_response({"ok": False, "coins": get_coins(uid)})
+    add_coins(uid, -amount)
+    return web.json_response({"ok": True, "coins": get_coins(uid)})
+
+async def add(request):
+    uid = int(request.query["user_id"])
+    amount = int(request.query["amount"])
+    add_coins(uid, amount)
+    return web.json_response({"ok": True, "coins": get_coins(uid)})
+
+async def main():
+    app = web.Application()
+    app.router.add_get("/balance", balance)
+    app.router.add_get("/spend", spend)
+    app.router.add_get("/add", add)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", int(os.environ.get("PORT", 8080)))
+    await site.start()
+    await bot.delete_webhook(drop_pending_updates=True)
+    await dp.start_polling(bot)
+
+asyncio.run(main())
