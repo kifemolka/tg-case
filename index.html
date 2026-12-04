@@ -91,8 +91,8 @@
       color: var(--accent);
       box-shadow: 0 0 0 3px rgba(108, 92, 231, .12);
     }
-    #casesMode, #upgradeMode { display: none; }
-    #casesMode.visible, #upgradeMode.visible { display: block; }
+    #casesMode, #upgradeMode, #profileMode { display: none; }
+    #casesMode.visible, #upgradeMode.visible, #profileMode.visible { display: block; }
 
     /* Кейсы */
     .cases {
@@ -218,7 +218,6 @@
     }
     .upgrade-payout b { color: var(--win); font-size: 15px; }
 
-    /* Ползунок ставки */
     .bet-slider-box {
       margin-bottom: 14px;
       text-align: left;
@@ -282,7 +281,6 @@
       box-shadow: 0 2px 6px rgba(108, 92, 231, .5);
     }
 
-    /* Выбор шанса */
     .chance-row {
       display: flex;
       gap: 6px;
@@ -325,6 +323,42 @@
     .odds-row .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
     .odds-row .bar { flex: 1; height: 6px; background: var(--bg2); border-radius: 3px; overflow: hidden; }
     .odds-row .bar i { display: block; height: 100%; border-radius: 3px; }
+
+    /* ---------- Профиль ---------- */
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 13px 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.05);
+    }
+    .stat-card .s-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+    .stat-card .s-value { font-size: 18px; font-weight: 800; margin-top: 4px; }
+    .stat-card .s-value.accent { color: var(--accent); }
+    .stat-card .s-value.win { color: var(--win); }
+    .stat-card.wide { grid-column: 1 / -1; }
+    .profile-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 0; }
+    .history-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0,0,0,.04);
+    }
+    .history-row .h-emoji { font-size: 20px; }
+    .history-row .h-name { flex: 1; }
+    .history-row .h-val { font-weight: 800; color: var(--win); }
+    .history-row .h-tag { font-size: 10px; color: var(--muted); font-weight: 600; }
   </style>
 </head>
 <body>
@@ -341,6 +375,7 @@
   <div class="mode-tabs">
     <div class="mode-tab active" id="tabCases">📦 Кейсы</div>
     <div class="mode-tab" id="tabUpgrade">⚡ Апгрейд</div>
+    <div class="mode-tab" id="tabProfile">👤 Профиль</div>
   </div>
 
   <!-- РЕЖИМ: КЕЙСЫ -->
@@ -400,6 +435,45 @@
       Апгрейд · 5 🪙
     </button>
     <div class="result" id="upgradeResult">Сделай ставку и жми «Апгрейд»!</div>
+  </div>
+
+  <!-- РЕЖИМ: ПРОФИЛЬ -->
+  <div id="profileMode">
+    <div class="profile-grid">
+      <div class="stat-card wide">
+        <div class="s-label">Баланс</div>
+        <div class="s-value accent"><span id="pBalance">0</span> 🪙</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-label">Лучший выигрыш</div>
+        <div class="s-value win" id="pBest">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-label">Топ находка</div>
+        <div class="s-value" id="pTop">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-label">Кейсов открыто</div>
+        <div class="s-value" id="pCases">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-label">Апгрейдов</div>
+        <div class="s-value" id="pUpgrades">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-label">Побед в апгрейде</div>
+        <div class="s-value" id="pUpWins">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-label">Процент побед</div>
+        <div class="s-value" id="pWinrate">—</div>
+      </div>
+    </div>
+
+    <div class="odds">
+      <h2>История дропов</h2>
+      <div id="historyList"><div class="profile-empty">Пока пусто — открой первый кейс!</div></div>
+    </div>
   </div>
 
   <script>
@@ -499,6 +573,8 @@
       { id: 'royal',    name: 'Королевский',   emoji: '👑', cost: 1000, items: CASE_ROYAL_ITEMS },
     ];
 
+    const RARITY_ORDER = { common: 1, rare: 2, epic: 3, legend: 4, mythic: 5 };
+
     const START_BALANCE = 100;
     const STRIP_LEN = 60;
     const WINNER_INDEX = 50;
@@ -561,21 +637,75 @@
       try { localStorage.setItem('case_balance', balance); } catch (e) {}
     }
 
+    // ---------- Статистика ----------
+    let stats = {
+      bestWin: 0,      // лучший выигрыш за раз (монеты)
+      casesOpened: 0,
+      upgradesTotal: 0,
+      upgradesWon: 0,
+      topItemName: null, topItemEmoji: null, topItemValue: 0, topItemRarity: null,
+      history: []      // последние дропы
+    };
+    try {
+      const s = localStorage.getItem('case_stats');
+      if (s) stats = Object.assign(stats, JSON.parse(s));
+    } catch (e) {}
+
+    function saveStats() {
+      try { localStorage.setItem('case_stats', JSON.stringify(stats)); } catch (e) {}
+    }
+
+    function addHistory(item, source) {
+      stats.history.unshift({ name: item.name, emoji: item.emoji, value: item.value, rarity: item.rarity, src: source });
+      if (stats.history.length > 10) stats.history.pop();
+      saveStats();
+      renderProfile();
+    }
+
+    function recordCaseDrop(item) {
+      stats.casesOpened++;
+      if (item.value > stats.bestWin) stats.bestWin = item.value;
+      if (!stats.topItemValue || item.value > stats.topItemValue) {
+        stats.topItemName = item.name;
+        stats.topItemEmoji = item.emoji;
+        stats.topItemValue = item.value;
+        stats.topItemRarity = item.rarity;
+      }
+      addHistory(item, 'кейс');
+    }
+
+    function recordUpgrade(bet, win) {
+      stats.upgradesTotal++;
+      if (win) stats.upgradesWon++;
+      if (win) {
+        const payout = payoutFor(bet, chance);
+        if (payout > stats.bestWin) stats.bestWin = payout;
+      }
+      saveStats();
+      renderProfile();
+    }
+
     // ---------- Переключение режимов ----------
     const tabCases = document.getElementById('tabCases');
     const tabUpgrade = document.getElementById('tabUpgrade');
+    const tabProfile = document.getElementById('tabProfile');
     const casesMode = document.getElementById('casesMode');
     const upgradeMode = document.getElementById('upgradeMode');
+    const profileMode = document.getElementById('profileMode');
 
-    function setMode(upgrade) {
-      tabCases.classList.toggle('active', !upgrade);
-      tabUpgrade.classList.toggle('active', upgrade);
-      casesMode.classList.toggle('visible', !upgrade);
-      upgradeMode.classList.toggle('visible', upgrade);
-      if (upgrade) refreshBetSlider();
+    function setMode(mode) {
+      tabCases.classList.toggle('active', mode === 'cases');
+      tabUpgrade.classList.toggle('active', mode === 'upgrade');
+      tabProfile.classList.toggle('active', mode === 'profile');
+      casesMode.classList.toggle('visible', mode === 'cases');
+      upgradeMode.classList.toggle('visible', mode === 'upgrade');
+      profileMode.classList.toggle('visible', mode === 'profile');
+      if (mode === 'upgrade') refreshBetSlider();
+      if (mode === 'profile') renderProfile();
     }
-    tabCases.addEventListener('click', () => setMode(false));
-    tabUpgrade.addEventListener('click', () => setMode(true));
+    tabCases.addEventListener('click', () => setMode('cases'));
+    tabUpgrade.addEventListener('click', () => setMode('upgrade'));
+    tabProfile.addEventListener('click', () => setMode('profile'));
 
     // ---------- Выбор предмета по весам ----------
     function pickItem(pool) {
@@ -656,6 +786,8 @@
           winner.value >= 1000 ? 'success' : 'warning'
         );
 
+        recordCaseDrop(winner);
+
         if (tg && tg.initData) {
           tg.sendData(JSON.stringify({
             action: 'case_open',
@@ -727,11 +859,10 @@
     const payoutText = document.getElementById('payoutText');
     const chanceRow = document.getElementById('chanceRow');
 
-    let chance = 50;   // выбранный шанс в процентах
-    let bet = 5;       // текущая ставка
+    let chance = 50;
+    let bet = 5;
     let upgrading = false;
 
-    // Множитель выплаты: честный — ставка × (100 / шанс)
     function payoutFor(amount, pct) {
       return Math.max(amount + 1, Math.floor(amount * 100 / pct));
     }
@@ -831,6 +962,8 @@
         upBtn.disabled = false;
         refreshBetSlider();
 
+        recordUpgrade(bet, win);
+
         if (tg && tg.initData) {
           tg.sendData(JSON.stringify({
             action: 'upgrade',
@@ -843,6 +976,47 @@
     });
 
     updateUpgradeUI();
+
+    // ---------- ПРОФИЛЬ ----------
+    function renderProfile() {
+      document.getElementById('pBalance').textContent = balance;
+      document.getElementById('pBest').textContent = stats.bestWin > 0 ? `+${stats.bestWin} 🪙` : '—';
+
+      const topEl = document.getElementById('pTop');
+      if (stats.topItemName) {
+        topEl.innerHTML = `<span style="color:var(--${stats.topItemRarity})">${stats.topItemEmoji} ${stats.topItemName}</span>`;
+        topEl.style.fontSize = '14px';
+      } else {
+        topEl.textContent = '—';
+        topEl.style.fontSize = '18px';
+      }
+
+      document.getElementById('pCases').textContent = stats.casesOpened;
+      document.getElementById('pUpgrades').textContent = stats.upgradesTotal;
+      document.getElementById('pUpWins').textContent = stats.upgradesWon;
+      document.getElementById('pWinrate').textContent =
+        stats.upgradesTotal > 0
+          ? Math.round(stats.upgradesWon / stats.upgradesTotal * 100) + '%'
+          : '—';
+
+      const list = document.getElementById('historyList');
+      if (!stats.history.length) {
+        list.innerHTML = '<div class="profile-empty">Пока пусто — открой первый кейс!</div>';
+        return;
+      }
+      list.innerHTML = '';
+      for (const h of stats.history) {
+        const row = document.createElement('div');
+        row.className = 'history-row';
+        row.innerHTML =
+          `<span class="h-emoji">${h.emoji}</span>` +
+          `<span class="h-name" style="color:var(--${h.rarity})">${h.name}</span>` +
+          `<span class="h-tag">${h.src === 'апгрейд' ? 'апгрейд' : 'кейс'}</span>` +
+          `<span class="h-val">+${h.value} 🪙</span>`;
+        list.appendChild(row);
+      }
+    }
+    renderProfile();
   </script>
 </body>
 </html>
