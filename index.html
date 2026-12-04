@@ -206,18 +206,6 @@
     .upgrade-emoji { font-size: 48px; margin-bottom: 8px; }
     .upgrade-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
     .upgrade-sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
-    .upgrade-chance {
-      font-size: 24px;
-      font-weight: 800;
-      color: var(--accent);
-      margin-bottom: 4px;
-    }
-    .upgrade-payout {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 14px;
-    }
-    .upgrade-payout b { color: var(--win); font-size: 15px; }
 
     .bet-slider-box {
       margin-bottom: 14px;
@@ -310,6 +298,76 @@
     .pulse { animation: pulse .5s; }
     @keyframes pulse {
       0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); }
+    }
+
+    /* ---------- Колесо апгрейда ---------- */
+    .wheel-box {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .wheel {
+      position: relative;
+      width: 180px;
+      height: 180px;
+    }
+    .wheel svg { width: 100%; height: 100%; display: block; }
+    .wheel .track {
+      fill: none;
+      stroke: var(--bg2);
+      stroke-width: 14;
+    }
+    .wheel .arc {
+      fill: none;
+      stroke: var(--win);
+      stroke-width: 14;
+    }
+    .wheel .needle {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 4px;
+      height: 50%;
+      margin-left: -2px;
+      background: var(--text);
+      border-radius: 3px;
+      transform-origin: 50% 100%;
+      box-shadow: 0 0 6px rgba(0,0,0,.3);
+    }
+    .wheel .hub {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+      border-radius: 50%;
+      background: var(--text);
+    }
+    .wheel-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--accent);
+      pointer-events: none;
+      line-height: 1;
+    }
+    .wheel-center .wc-sub { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+    .wheel-center .wc-block {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
     }
 
     /* ---------- Игры: монетка ---------- */
@@ -434,9 +492,26 @@
   <!-- РЕЖИМ: АПГРЕЙД -->
   <div id="upgradeMode">
     <div class="upgrade-box">
-      <div class="upgrade-emoji" id="upEmoji">⚡</div>
+      <!-- Колесо апгрейда -->
+      <div class="wheel-box">
+        <div class="wheel">
+          <svg viewBox="0 0 120 120">
+            <circle class="track" cx="60" cy="60" r="50"/>
+            <circle class="arc" id="wheelArc" cx="60" cy="60" r="50" transform="rotate(-90 60 60)"/>
+          </svg>
+          <div class="needle" id="needle"></div>
+          <div class="hub"></div>
+          <div class="wheel-center">
+            <div class="wc-block">
+              <span id="wheelCenter">50%</span>
+              <span class="wc-sub">шанс</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="upgrade-title">Апгрейд ставки</div>
-      <div class="upgrade-sub">Выбери ставку и шанс — выиграешь, умножишь</div>
+      <div class="upgrade-sub" id="payoutText">Поставь ставку, чтобы увидеть выигрыш</div>
 
       <div class="bet-slider-box">
         <div class="bet-slider-label">
@@ -452,9 +527,7 @@
         </div>
       </div>
 
-      <div class="upgrade-chance" id="chanceText">50% → ×2</div>
-      <div class="upgrade-payout" id="payoutText">Поставь ставку, чтобы увидеть выигрыш</div>
-
+      <!-- Выбор шанса -->
       <div class="chance-row" id="chanceRow">
         <div class="chance-btn" data-chance="10">10%</div>
         <div class="chance-btn" data-chance="20">20%</div>
@@ -607,6 +680,11 @@
       { name: 'Мини-Оскар',        emoji: '🏆', rarity: 'legend', chance: 0.5,  value: 6000 },
       { name: 'Котёл',             emoji: '🍲', rarity: 'mythic', chance: 0.05, value: 20000 },
     ];
+    // ВСЁ ИЛИ НИЧЕГО: 96% пустышка, 4% джекпот
+    const CASE_JACKPOT_ITEMS = [
+      { name: 'Пустышка',          emoji: '🕳️', rarity: 'common', chance: 96,   value: 12 },
+      { name: 'Джекпот',           emoji: '🎰', rarity: 'mythic', chance: 4,    value: 2000 },
+    ];
     const CASE_SPACE_ITEMS = [
       { name: 'Звезда',            emoji: '⭐', rarity: 'common', chance: 40,   value: 50 },
       { name: 'Ракета',            emoji: '🚀', rarity: 'common', chance: 25,   value: 250 },
@@ -664,6 +742,7 @@
       { id: 'romance',  name: 'Романтика',     emoji: '🌹', cost: 35,   items: CASE_ROMANCE_ITEMS },
       { id: 'toys',     name: 'Игрушечный',    emoji: '🧸', cost: 60,   items: CASE_TOYS_ITEMS },
       { id: 'party',    name: 'Праздничный',   emoji: '🎉', cost: 90,   items: CASE_PARTY_ITEMS },
+      { id: 'jackpot',  name: 'Всё или ничего', emoji: '🎰', cost: 100,  items: CASE_JACKPOT_ITEMS },
       { id: 'space',    name: 'Космический',   emoji: '🚀', cost: 150,  items: CASE_SPACE_ITEMS },
       { id: 'newyear',  name: 'Новогодний',    emoji: '❄️', cost: 250,  items: CASE_NEWYEAR_ITEMS },
       { id: 'crystal',  name: 'Кристальный',   emoji: '💎', cost: 450,  items: CASE_CRYSTAL_ITEMS },
@@ -953,12 +1032,16 @@
     // ---------- РЕЖИМ АПГРЕЙД ----------
     const upBtn = document.getElementById('upBtn');
     const upResult = document.getElementById('upgradeResult');
-    const upEmoji = document.getElementById('upEmoji');
     const betSlider = document.getElementById('betSlider');
     const betValueEl = document.getElementById('betValue');
-    const chanceText = document.getElementById('chanceText');
     const payoutText = document.getElementById('payoutText');
     const chanceRow = document.getElementById('chanceRow');
+
+    const wheelArc = document.getElementById('wheelArc');
+    const wheelCenter = document.getElementById('wheelCenter');
+    const needle = document.getElementById('needle');
+    const WHEEL_R = 50;
+    const WHEEL_C = 2 * Math.PI * WHEEL_R;
 
     let chance = 50;
     let bet = 5;
@@ -968,14 +1051,21 @@
       return Math.max(amount + 1, Math.floor(amount * 100 / pct));
     }
 
-    function updateUpgradeUI() {
-      chanceText.textContent = `${chance}% → ×${(100 / chance).toFixed(2).replace(/\.?0+$/, '')}`;
+    // Рисуем зелёный сектор и центр круга по выбранному шансу
+    function renderWheel() {
+      wheelArc.setAttribute('stroke-dasharray', `${WHEEL_C * chance / 100} ${WHEEL_C}`);
+      wheelCenter.textContent = `${chance}%`;
+      const mult = (100 / chance).toFixed(2).replace(/\.?0+$/, '');
       if (bet > 0) {
-        payoutText.innerHTML = `Ставка: ${bet} 🪙 → выигрыш: <b>+${payoutFor(bet, chance)} 🪙</b>`;
+        payoutText.innerHTML = `Ставка: ${bet} 🪙 → выигрыш: <b style="color:var(--win)">+${payoutFor(bet, chance)} 🪙</b> (${chance}% → ×${mult})`;
       } else {
         payoutText.textContent = 'Ставка: 0 🪙';
       }
       upBtn.textContent = `Апгрейд · ${bet} 🪙 · ${chance}%`;
+    }
+
+    function updateUpgradeUI() {
+      renderWheel();
     }
 
     function clampBet(value) {
@@ -1014,7 +1104,7 @@
       if (!btn || upgrading) return;
       chance = parseInt(btn.dataset.chance, 10);
       document.querySelectorAll('.chance-btn').forEach(b => b.classList.toggle('active', b === btn));
-      updateUpgradeUI();
+      renderWheel();
       tg && tg.HapticFeedback.selectionChanged();
     });
 
@@ -1039,11 +1129,39 @@
       upgrading = true;
       upBtn.disabled = true;
       upResult.className = 'result';
-      upResult.textContent = 'Крутим... 🎲';
-      upEmoji.textContent = '🎲';
+      upResult.textContent = 'Крутим... 🎡';
 
+      // Честно определяем исход по шансу
+      const win = Math.random() * 100 < chance;
+
+      // Готовим угол остановки палочки:
+      // зелёный сектор занимает 0..chance*3.6 градусов (по часовой от 12 часов)
+      const greenAngle = chance * 3.6;
+      let angle;
+      if (win) {
+        angle = 1 + Math.random() * Math.max(0.5, greenAngle - 2);
+      } else {
+        angle = greenAngle + 1 + Math.random() * Math.max(0.5, 360 - greenAngle - 2);
+      }
+      const rot = 1440 + angle; // 4 полных оборота + целевой угол
+
+      // Сбрасываем палочку на 12 часов и запускаем вращение
+      needle.style.transition = 'none';
+      needle.style.transform = 'rotate(0deg)';
+      void needle.getBoundingClientRect();
+      requestAnimationFrame(() => {
+        needle.style.transition = 'transform 2.6s cubic-bezier(.15, .85, .25, 1)';
+        needle.style.transform = `rotate(${rot}deg)`;
+      });
+
+      // Тикающая вибрация во время вращения
+      const tick = setInterval(() => {
+        tg && tg.HapticFeedback.selectionChanged();
+      }, 300);
+      setTimeout(() => clearInterval(tick), 2500);
+
+      // Результат — когда палочка остановилась
       setTimeout(async () => {
-        const win = Math.random() * 100 < chance;
         if (win) {
           const payout = payoutFor(bet, chance);
           await addOnServer(payout);
@@ -1051,12 +1169,10 @@
           saveBalance();
           upResult.className = 'result win pulse';
           upResult.textContent = `🎉 Победа! +${payout} 🪙`;
-          upEmoji.textContent = '🏆';
           tg && tg.HapticFeedback.notificationOccurred('success');
         } else {
           upResult.className = 'result lose';
           upResult.textContent = `Не повезло... −${bet} 🪙`;
-          upEmoji.textContent = '💥';
           tg && tg.HapticFeedback.notificationOccurred('error');
         }
         upgrading = false;
@@ -1073,10 +1189,10 @@
             win: win
           }));
         }
-      }, 1500);
+      }, 2800);
     });
 
-    updateUpgradeUI();
+    renderWheel();
 
     // ---------- РЕЖИМ ИГРЫ: ОРЁЛ ИЛИ РЕШКА ----------
     const coinEl = document.getElementById('coin');
@@ -1087,8 +1203,8 @@
     const gBetSlider = document.getElementById('gBetSlider');
     const gBetValueEl = document.getElementById('gBetValue');
 
-    let side = 'орёл';   // выбранная сторона
-    let gBet = 5;        // ставка в игре
+    let side = 'орёл';
+    let gBet = 5;
     let flipping = false;
 
     function updateGameUI() {
@@ -1155,7 +1271,6 @@
       gameResult.className = 'result';
       gameResult.textContent = 'Монетка летит... 🪙';
 
-      // Визуальное кручение монетки
       coinEl.classList.add('flipping');
       const spinEmojis = setInterval(() => {
         coinEl.textContent = Math.random() < 0.5 ? '🦅' : '🪙';
