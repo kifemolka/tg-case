@@ -206,29 +206,101 @@
     .upgrade-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
     .upgrade-sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
     .upgrade-chance {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 800;
       color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .upgrade-payout {
+      font-size: 13px;
+      color: var(--muted);
       margin-bottom: 14px;
     }
-    .bet-row {
+    .upgrade-payout b { color: var(--win); font-size: 15px; }
+
+    /* Ползунок ставки */
+    .bet-slider-box {
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .bet-slider-label {
       display: flex;
-      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .bet-slider-label .val {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .bet-slider-quick {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .bet-quick {
+      flex: 1;
+      padding: 6px 0;
+      border-radius: 10px;
+      border: none;
+      background: var(--bg2);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    input[type="range"].bet-slider {
+      width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--bg2);
+      outline: none;
+      margin: 6px 0;
+    }
+    input[type="range"].bet-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(108, 92, 231, .5);
+    }
+    input[type="range"].bet-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(108, 92, 231, .5);
+    }
+
+    /* Выбор шанса */
+    .chance-row {
+      display: flex;
+      gap: 6px;
       justify-content: center;
       flex-wrap: wrap;
       margin-bottom: 6px;
     }
-    .bet-btn {
-      padding: 9px 16px;
+    .chance-btn {
+      padding: 9px 12px;
       border-radius: 12px;
       border: 2px solid transparent;
       background: var(--bg2);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--text);
       cursor: pointer;
     }
-    .bet-btn.active {
+    .chance-btn.active {
       border-color: var(--accent);
       color: var(--accent);
       box-shadow: 0 0 0 3px rgba(108, 92, 231, .12);
@@ -293,13 +365,34 @@
     <div class="upgrade-box">
       <div class="upgrade-emoji" id="upEmoji">⚡</div>
       <div class="upgrade-title">Апгрейд ставки</div>
-      <div class="upgrade-sub">Шанс 50% удвоить ставку</div>
-      <div class="upgrade-chance">50% → ×2</div>
-      <div class="bet-row" id="betRow">
-        <div class="bet-btn active" data-bet="5">5 🪙</div>
-        <div class="bet-btn" data-bet="10">10 🪙</div>
-        <div class="bet-btn" data-bet="50">50 🪙</div>
-        <div class="bet-btn" data-bet="100">100 🪙</div>
+      <div class="upgrade-sub">Выбери ставку и шанс — выиграешь, умножишь</div>
+
+      <!-- Ползунок ставки -->
+      <div class="bet-slider-box">
+        <div class="bet-slider-label">
+          <span>Ставка</span>
+          <span class="val"><span id="betValue">5</span> 🪙</span>
+        </div>
+        <input type="range" class="bet-slider" id="betSlider" min="1" max="100" value="5" step="1">
+        <div class="bet-slider-quick">
+          <button class="bet-quick" id="betMin">мин</button>
+          <button class="bet-quick" id="betHalf">половина</button>
+          <button class="bet-quick" id="betDouble">×2</button>
+          <button class="bet-quick" id="betMax">макс</button>
+        </div>
+      </div>
+
+      <div class="upgrade-chance" id="chanceText">50% → ×2</div>
+      <div class="upgrade-payout" id="payoutText">Поставь ставку, чтобы увидеть выигрыш</div>
+
+      <!-- Выбор шанса -->
+      <div class="chance-row" id="chanceRow">
+        <div class="chance-btn" data-chance="10">10%</div>
+        <div class="chance-btn" data-chance="20">20%</div>
+        <div class="chance-btn" data-chance="30">30%</div>
+        <div class="chance-btn active" data-chance="50">50%</div>
+        <div class="chance-btn" data-chance="60">60%</div>
+        <div class="chance-btn" data-chance="70">70%</div>
       </div>
     </div>
 
@@ -412,7 +505,7 @@
     const ITEM_W = 96, GAP = 10;
 
     // ---------- Сервер ----------
-    const API = ''; // сюда позже впишем адрес Render
+    const API = ''; // адрес сервера (пока пусто — играем офлайн)
     const userId = tg?.initDataUnsafe?.user?.id || 0;
 
     async function serverGet(path) {
@@ -479,6 +572,7 @@
       tabUpgrade.classList.toggle('active', upgrade);
       casesMode.classList.toggle('visible', !upgrade);
       upgradeMode.classList.toggle('visible', upgrade);
+      if (upgrade) refreshBetSlider();
     }
     tabCases.addEventListener('click', () => setMode(false));
     tabUpgrade.addEventListener('click', () => setMode(true));
@@ -517,7 +611,7 @@
     async function spin() {
       if (spinning) return;
       if (balance < currentCase.cost) {
-        resultEl.textContent = 'Недостаточно монет 🪙 — пополни через бота: /deposit';
+        resultEl.textContent = 'Недостаточно монет 🪙';
         return;
       }
 
@@ -627,23 +721,81 @@
     const upBtn = document.getElementById('upBtn');
     const upResult = document.getElementById('upgradeResult');
     const upEmoji = document.getElementById('upEmoji');
-    const betRow = document.getElementById('betRow');
-    let bet = 5;
+    const betSlider = document.getElementById('betSlider');
+    const betValueEl = document.getElementById('betValue');
+    const chanceText = document.getElementById('chanceText');
+    const payoutText = document.getElementById('payoutText');
+    const chanceRow = document.getElementById('chanceRow');
+
+    let chance = 50;   // выбранный шанс в процентах
+    let bet = 5;       // текущая ставка
     let upgrading = false;
 
-    betRow.addEventListener('click', (e) => {
-      const btn = e.target.closest('.bet-btn');
+    // Множитель выплаты: честный — ставка × (100 / шанс)
+    function payoutFor(amount, pct) {
+      return Math.max(amount + 1, Math.floor(amount * 100 / pct));
+    }
+
+    function updateUpgradeUI() {
+      chanceText.textContent = `${chance}% → ×${(100 / chance).toFixed(2).replace(/\.?0+$/, '')}`;
+      if (bet > 0) {
+        payoutText.innerHTML = `Ставка: ${bet} 🪙 → выигрыш: <b>+${payoutFor(bet, chance)} 🪙</b>`;
+      } else {
+        payoutText.textContent = 'Ставка: 0 🪙';
+      }
+      upBtn.textContent = `Апгрейд · ${bet} 🪙 · ${chance}%`;
+    }
+
+    function clampBet(value) {
+      return Math.max(1, Math.min(Math.floor(balance) || 1, Math.floor(value)));
+    }
+
+    function refreshBetSlider() {
+      betSlider.max = Math.max(1, Math.floor(balance));
+      if (bet > betSlider.max) bet = betSlider.max;
+      betSlider.value = bet;
+      betValueEl.textContent = bet;
+      updateUpgradeUI();
+    }
+
+    betSlider.addEventListener('input', () => {
+      bet = parseInt(betSlider.value, 10);
+      betValueEl.textContent = bet;
+      updateUpgradeUI();
+    });
+
+    document.getElementById('betMin').addEventListener('click', () => {
+      bet = 1; refreshBetSlider();
+    });
+    document.getElementById('betHalf').addEventListener('click', () => {
+      bet = clampBet(Math.floor(balance / 2) || 1); refreshBetSlider();
+    });
+    document.getElementById('betDouble').addEventListener('click', () => {
+      bet = clampBet(bet * 2); refreshBetSlider();
+    });
+    document.getElementById('betMax').addEventListener('click', () => {
+      bet = Math.max(1, Math.floor(balance)); refreshBetSlider();
+    });
+
+    chanceRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('.chance-btn');
       if (!btn || upgrading) return;
-      bet = parseInt(btn.dataset.bet, 10);
-      document.querySelectorAll('.bet-btn').forEach(b => b.classList.toggle('active', b === btn));
-      upBtn.textContent = `Апгрейд · ${bet} 🪙`;
+      chance = parseInt(btn.dataset.chance, 10);
+      document.querySelectorAll('.chance-btn').forEach(b => b.classList.toggle('active', b === btn));
+      updateUpgradeUI();
+      tg && tg.HapticFeedback.selectionChanged();
     });
 
     upBtn.addEventListener('click', async () => {
       if (upgrading) return;
+      if (bet < 1) {
+        upResult.className = 'result';
+        upResult.textContent = 'Минимальная ставка — 1 🪙';
+        return;
+      }
       if (balance < bet) {
         upResult.className = 'result';
-        upResult.textContent = 'Недостаточно монет 🪙 — пополни через бота: /deposit';
+        upResult.textContent = 'Недостаточно монет 🪙';
         return;
       }
 
@@ -659,13 +811,14 @@
       upEmoji.textContent = '🎲';
 
       setTimeout(async () => {
-        const win = Math.random() < 0.5;
+        const win = Math.random() * 100 < chance;
         if (win) {
-          await addOnServer(bet * 2);
-          balance += bet * 2;
+          const payout = payoutFor(bet, chance);
+          await addOnServer(payout);
+          balance += payout;
           saveBalance();
           upResult.className = 'result win pulse';
-          upResult.textContent = `🎉 Победа! +${bet * 2} 🪙`;
+          upResult.textContent = `🎉 Победа! +${payout} 🪙`;
           upEmoji.textContent = '🏆';
           tg && tg.HapticFeedback.notificationOccurred('success');
         } else {
@@ -676,16 +829,20 @@
         }
         upgrading = false;
         upBtn.disabled = false;
+        refreshBetSlider();
 
         if (tg && tg.initData) {
           tg.sendData(JSON.stringify({
             action: 'upgrade',
             bet: bet,
+            chance: chance,
             win: win
           }));
         }
       }, 1500);
     });
+
+    updateUpgradeUI();
   </script>
 </body>
 </html>
