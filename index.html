@@ -75,11 +75,11 @@
     }
     .mode-tab {
       flex: 1;
-      padding: 11px 4px;
+      padding: 11px 2px;
       border-radius: 14px;
       background: var(--card);
       border: 2px solid transparent;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       text-align: center;
       color: var(--muted);
@@ -92,8 +92,8 @@
       color: var(--accent);
       box-shadow: 0 0 0 3px rgba(108, 92, 231, .12);
     }
-    #casesMode, #upgradeMode, #gamesMode, #profileMode { display: none; }
-    #casesMode.visible, #upgradeMode.visible, #gamesMode.visible, #profileMode.visible { display: block; }
+    #casesMode, #upgradeMode, #gamesMode, #adventMode, #profileMode { display: none; }
+    #casesMode.visible, #upgradeMode.visible, #gamesMode.visible, #adventMode.visible, #profileMode.visible { display: block; }
 
     /* Бесплатный кейс */
     .free-case-box {
@@ -431,6 +431,128 @@
       box-shadow: 0 0 0 3px rgba(108, 92, 231, .12);
     }
 
+    /* ---------- Адвент-календарь ---------- */
+    .advent-box {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 18px 14px 16px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,.05);
+      margin-bottom: 16px;
+    }
+    .advent-star {
+      font-size: 34px;
+      margin-bottom: -4px;
+      filter: drop-shadow(0 0 6px rgba(255, 200, 0, .6));
+      z-index: 3;
+      position: relative;
+    }
+    .advent-tree {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+    .tree-shape {
+      position: absolute;
+      inset: -6px -4px 0;
+      background: linear-gradient(180deg, #2e8b57, #1f6b40);
+      clip-path: polygon(50% 0%, 88% 26%, 78% 26%, 100% 52%, 88% 52%, 100% 78%, 12% 78%, 0% 52%, 12% 52%, 22% 26%, 12% 26%);
+      border-radius: 8px;
+      z-index: 0;
+    }
+    .tree-rows {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 12px 6px 16px;
+    }
+    .tree-row {
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+    }
+    .advent-cell {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--bg2);
+      border: 2px solid rgba(255,255,255,.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,.25);
+      line-height: 1;
+      gap: 2px;
+    }
+    .advent-cell .d-num { font-size: 10px; opacity: .75; }
+    .advent-cell .d-val { font-size: 9px; opacity: .8; }
+    .advent-cell.locked {
+      opacity: .55;
+      cursor: default;
+      border-color: rgba(255,255,255,.25);
+    }
+    .advent-cell.claimed {
+      background: #14532d;
+      border-color: #22c55e;
+      color: #bbf7d0;
+      cursor: default;
+    }
+    .advent-cell.today {
+      background: linear-gradient(135deg, #ffd54f, #ff9800);
+      border-color: #fff;
+      color: #5d3a00;
+      animation: glowPulse 1.6s ease-in-out infinite;
+      box-shadow: 0 0 14px rgba(255, 193, 7, .8);
+    }
+    .advent-cell.today .d-num { opacity: .9; }
+    @keyframes glowPulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(255, 193, 7, .5); }
+      50% { box-shadow: 0 0 18px rgba(255, 193, 7, .95); }
+    }
+    .tree-trunk {
+      width: 34px;
+      height: 26px;
+      background: linear-gradient(180deg, #8d6e63, #5d4037);
+      border-radius: 0 0 8px 8px;
+      margin: -4px auto 0;
+      position: relative;
+      z-index: 1;
+    }
+    .advent-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+    .snow-bg {
+      position: relative;
+      overflow: hidden;
+    }
+    .snow-bg::before, .snow-bg::after {
+      content: '❄';
+      position: absolute;
+      top: -10px;
+      font-size: 14px;
+      color: rgba(255,255,255,.7);
+      animation: snowFall 7s linear infinite;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .snow-bg::before { left: 12%; animation-delay: 0s; }
+    .snow-bg::after  { left: 78%; animation-delay: 3.5s; }
+    @keyframes snowFall {
+      from { transform: translateY(-14px); opacity: 0; }
+      10%  { opacity: 1; }
+      to   { transform: translateY(420px); opacity: .2; }
+    }
+
     .odds {
       margin-top: 16px;
       background: var(--card);
@@ -484,7 +606,7 @@
 <body>
   <div class="header">
     <h1>🎁 Кейсы Telegram</h1>
-    <p>Кейсы, апгрейды и игры на удачу</p>
+    <p>Кейсы, апгрейды, игры и адвент-календарь</p>
   </div>
 
   <div class="balance-bar">
@@ -496,6 +618,7 @@
     <div class="mode-tab active" id="tabCases">📦 Кейсы</div>
     <div class="mode-tab" id="tabUpgrade">⚡ Апгрейд</div>
     <div class="mode-tab" id="tabGames">🎲 Игры</div>
+    <div class="mode-tab" id="tabAdvent">🎄 Календарь</div>
     <div class="mode-tab" id="tabProfile">👤 Профиль</div>
   </div>
 
@@ -611,6 +734,20 @@
       Бросить · 5 🪙
     </button>
     <div class="result" id="gameResult">Выбери сторону и жми «Бросить»!</div>
+  </div>
+
+  <!-- РЕЖИМ: АДВЕНТ-КАЛЕНДАРЬ -->
+  <div id="adventMode">
+    <div class="advent-box snow-bg">
+      <div class="advent-star">⭐</div>
+      <div class="advent-tree">
+        <div class="tree-shape"></div>
+        <div class="tree-rows" id="adventRows"></div>
+      </div>
+      <div class="tree-trunk"></div>
+      <div class="advent-hint" id="adventHint"></div>
+    </div>
+    <div class="result" id="adventResult">Открывай по одному окошку в день! 🎄</div>
   </div>
 
   <!-- РЕЖИМ: ПРОФИЛЬ -->
@@ -798,11 +935,24 @@
       { id: 'royal',    name: 'Королевский',   emoji: '👑', cost: 1500, items: CASE_ROYAL_ITEMS },
     ];
 
+    // АДВЕНТ-КАЛЕНДАРЬ: награды за каждый из 30 дней (скромные)
+    const ADVENT_REWARDS = [
+      5, 8, 10, 12, 15, 15, 20, 20, 25, 25,
+      30, 30, 35, 40, 40, 45, 50, 50, 55, 60,
+      65, 70, 75, 80, 90, 100, 110, 120, 150, 300
+    ];
+    const ADVENT_EMOJI = [
+      '🍬','🏷️','❤️','🌹','🧸','🍭','🔔','❄️','⛄','🎁',
+      '🍊','🍪','🕯️','🎈','🦌','🎄','🎅','⭐','🔔','🎁',
+      '⛄','❄️','🍬','🔔','🕯️','🎄','🎅','⭐','🎆','👑'
+    ];
+
     const START_BALANCE = 50;
     const STRIP_LEN = 60;
     const WINNER_INDEX = 50;
     const ITEM_W = 96, GAP = 10;
     const FREE_COOLDOWN = 24 * 60 * 60 * 1000; // сутки
+    const DAY_MS = 24 * 60 * 60 * 1000;
 
     // ---------- Сервер ----------
     const API = ''; // адрес сервера (пока пусто — играем офлайн)
@@ -902,28 +1052,34 @@
     const tabCases = document.getElementById('tabCases');
     const tabUpgrade = document.getElementById('tabUpgrade');
     const tabGames = document.getElementById('tabGames');
+    const tabAdvent = document.getElementById('tabAdvent');
     const tabProfile = document.getElementById('tabProfile');
     const casesMode = document.getElementById('casesMode');
     const upgradeMode = document.getElementById('upgradeMode');
     const gamesMode = document.getElementById('gamesMode');
+    const adventMode = document.getElementById('adventMode');
     const profileMode = document.getElementById('profileMode');
 
     function setMode(mode) {
       tabCases.classList.toggle('active', mode === 'cases');
       tabUpgrade.classList.toggle('active', mode === 'upgrade');
       tabGames.classList.toggle('active', mode === 'games');
+      tabAdvent.classList.toggle('active', mode === 'advent');
       tabProfile.classList.toggle('active', mode === 'profile');
       casesMode.classList.toggle('visible', mode === 'cases');
       upgradeMode.classList.toggle('visible', mode === 'upgrade');
       gamesMode.classList.toggle('visible', mode === 'games');
+      adventMode.classList.toggle('visible', mode === 'advent');
       profileMode.classList.toggle('visible', mode === 'profile');
       if (mode === 'upgrade') refreshBetSlider();
       if (mode === 'games') refreshGameSlider();
+      if (mode === 'advent') renderAdvent();
       if (mode === 'profile') renderProfile();
     }
     tabCases.addEventListener('click', () => setMode('cases'));
     tabUpgrade.addEventListener('click', () => setMode('upgrade'));
     tabGames.addEventListener('click', () => setMode('games'));
+    tabAdvent.addEventListener('click', () => setMode('advent'));
     tabProfile.addEventListener('click', () => setMode('profile'));
 
     // ---------- Выбор предмета по весам ----------
@@ -1151,9 +1307,126 @@
       });
     });
 
-    // Обновляем таймер бесплатного кейса каждую секунду
     setInterval(refreshFreeUI, 1000);
     refreshFreeUI();
+
+    // ---------- АДВЕНТ-КАЛЕНДАРЬ ----------
+    const adventRowsEl = document.getElementById('adventRows');
+    const adventHintEl = document.getElementById('adventHint');
+    const adventResultEl = document.getElementById('adventResult');
+
+    function getAdventState() {
+      try {
+        return JSON.parse(localStorage.getItem('advent_state') || '{}');
+      } catch (e) { return {}; }
+    }
+
+    function saveAdventState(st) {
+      try { localStorage.setItem('advent_state', JSON.stringify(st)); } catch (e) {}
+    }
+
+    // Сколько дней прошло с начала календаря (макс. 30)
+    function adventCurrentDay(st) {
+      if (!st.start) return 1;
+      return Math.min(30, Math.floor((Date.now() - st.start) / DAY_MS) + 1);
+    }
+
+    function renderAdvent() {
+      const st = getAdventState();
+      const claimed = st.claimed || [];
+      const curDay = adventCurrentDay(st);
+
+      const rowCounts = [2, 4, 6, 8, 10]; // 30 окошек ярусами
+      adventRowsEl.innerHTML = '';
+      let day = 1;
+
+      for (const count of rowCounts) {
+        const row = document.createElement('div');
+        row.className = 'tree-row';
+        for (let i = 0; i < count; i++, day++) {
+          const cell = document.createElement('div');
+          const isClaimed = claimed.includes(day);
+          const isToday = day === curDay && !isClaimed;
+
+          cell.className = 'advent-cell' +
+            (isClaimed ? ' claimed' : '') +
+            (isToday ? ' today' : '') +
+            (!isClaimed && !isToday ? ' locked' : '');
+
+          if (isClaimed) {
+            cell.innerHTML =
+              `<span class="d-num">День ${day}</span>` +
+              `<span class="d-val">${ADVENT_EMOJI[day - 1]} ${ADVENT_REWARDS[day - 1]}</span>`;
+          } else if (isToday) {
+            cell.innerHTML =
+              `<span class="d-num">День ${day}</span>` +
+              `<span class="d-val">🎁</span>`;
+            cell.addEventListener('click', openAdventDay);
+          } else {
+            cell.innerHTML =
+              `<span class="d-num">День ${day}</span>` +
+              `<span class="d-val">🔒</span>`;
+          }
+          row.appendChild(cell);
+        }
+        adventRowsEl.appendChild(row);
+      }
+
+      // Подсказка снизу
+      if (claimed.includes(curDay)) {
+        const nextAt = (st.start || Date.now()) + curDay * DAY_MS;
+        adventHintEl.textContent = `Сегодняшнее окошко открыто! Следующее через ${fmtCountdown(nextAt - Date.now())}`;
+      } else {
+        adventHintEl.textContent = `Доступно окошко №${curDay} — нажми на него!`;
+      }
+    }
+
+    async function openAdventDay() {
+      const st = getAdventState();
+      const claimed = st.claimed || [];
+      const curDay = adventCurrentDay(st);
+
+      if (claimed.includes(curDay)) return;
+      if (spinning) return;
+
+      const reward = ADVENT_REWARDS[curDay - 1];
+      const emoji = ADVENT_EMOJI[curDay - 1];
+
+      // Фиксируем старт календаря (если это первое открытие) и день
+      if (!st.start) st.start = Date.now();
+      st.claimed = [...claimed, curDay];
+      saveAdventState(st);
+
+      await addOnServer(reward);
+      balance += reward;
+      saveBalance();
+
+      adventResultEl.className = 'result';
+      adventResultEl.innerHTML =
+        `🎄 День ${curDay}: <span style="color:var(--win)">${emoji} +${reward} 🪙</span> получено!`;
+
+      if (curDay === 30) {
+        adventResultEl.innerHTML += '<br>🎊 Календарь пройден до конца — ты открыл все 30 окошек!';
+      }
+
+      tg && tg.HapticFeedback.notificationOccurred(reward >= 100 ? 'success' : 'warning');
+
+      if (tg && tg.initData) {
+        tg.sendData(JSON.stringify({
+          action: 'advent_day',
+          day: curDay,
+          value: reward
+        }));
+      }
+
+      renderAdvent();
+    }
+
+    // Таймер подсказки календаря
+    setInterval(() => {
+      if (adventMode.classList.contains('visible')) renderAdvent();
+    }, 1000);
+    renderAdvent();
 
     // ---------- РЕЖИМ АПГРЕЙД ----------
     const upBtn = document.getElementById('upBtn');
@@ -1280,13 +1553,11 @@
         needle.style.transform = `rotate(${rot}deg)`;
       });
 
-      // Тикающая вибрация во время вращения
       const tick = setInterval(() => {
         tg && tg.HapticFeedback.selectionChanged();
       }, 300);
       setTimeout(() => clearInterval(tick), 2500);
 
-      // Результат — когда палочка остановилась
       setTimeout(async () => {
         if (win) {
           const payout = payoutFor(bet, chance);
