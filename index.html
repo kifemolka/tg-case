@@ -95,6 +95,33 @@
     #casesMode, #upgradeMode, #gamesMode, #profileMode { display: none; }
     #casesMode.visible, #upgradeMode.visible, #gamesMode.visible, #profileMode.visible { display: block; }
 
+    /* Бесплатный кейс */
+    .free-case-box {
+      background: linear-gradient(135deg, #00b894, #55efc4);
+      border-radius: 16px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(0, 184, 148, .3);
+    }
+    .free-case-box .fc-text { font-size: 14px; font-weight: 700; }
+    .free-case-box .fc-sub { font-size: 11px; opacity: .85; font-weight: 500; margin-top: 2px; }
+    #freeBtn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #00b894;
+      background: #fff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #freeBtn:disabled { opacity: .75; cursor: default; }
+
     /* Кейсы */
     .cases {
       display: grid;
@@ -474,6 +501,15 @@
 
   <!-- РЕЖИМ: КЕЙСЫ -->
   <div id="casesMode" class="visible">
+    <!-- Бесплатный кейс раз в день -->
+    <div class="free-case-box">
+      <div>
+        <div class="fc-text">🎁 Бесплатный кейс</div>
+        <div class="fc-sub" id="freeSub">Доступен прямо сейчас!</div>
+      </div>
+      <button id="freeBtn">Забрать</button>
+    </div>
+
     <div class="cases" id="caseTabs"></div>
 
     <div class="roulette-wrap">
@@ -736,6 +772,18 @@
       { name: 'Вечная роза (NFT)', emoji: '🌹', rarity: 'mythic', chance: 0.12, value: 100000 },
     ];
 
+    // БЕСПЛАТНЫЙ КЕЙС: раз в день
+    const CASE_FREE_ITEMS = [
+      { name: 'Конфета',           emoji: '🍬', rarity: 'common', chance: 50,   value: 5 },
+      { name: 'Наклейка',          emoji: '🏷️', rarity: 'common', chance: 25,   value: 12 },
+      { name: 'Сердечко',          emoji: '❤️', rarity: 'common', chance: 14,   value: 20 },
+      { name: 'Роза',              emoji: '🌹', rarity: 'rare',   chance: 7,    value: 60 },
+      { name: 'Мишка',             emoji: '🧸', rarity: 'rare',   chance: 3,    value: 150 },
+      { name: 'Букет',             emoji: '💐', rarity: 'epic',   chance: 0.4,  value: 500 },
+      { name: 'Кольцо',            emoji: '💍', rarity: 'legend', chance: 0.09, value: 2000 },
+      { name: 'Алмаз',             emoji: '💎', rarity: 'mythic', chance: 0.01, value: 10000 },
+    ];
+
     const CASES = [
       { id: 'kid',      name: 'Малыш',         emoji: '🍬', cost: 10,   items: CASE_KID_ITEMS },
       { id: 'surprise', name: 'Сюрприз',       emoji: '🎁', cost: 20,   items: CASE_SURPRISE_ITEMS },
@@ -754,6 +802,7 @@
     const STRIP_LEN = 60;
     const WINNER_INDEX = 50;
     const ITEM_W = 96, GAP = 10;
+    const FREE_COOLDOWN = 24 * 60 * 60 * 1000; // сутки
 
     // ---------- Сервер ----------
     const API = ''; // адрес сервера (пока пусто — играем офлайн)
@@ -837,7 +886,7 @@
       renderProfile();
     }
 
-    function recordCaseDrop(item) {
+    function recordCaseDrop(item, source) {
       stats.casesOpened++;
       if (item.value > stats.bestWin) stats.bestWin = item.value;
       if (!stats.topItemValue || item.value > stats.topItemValue) {
@@ -846,17 +895,7 @@
         stats.topItemValue = item.value;
         stats.topItemRarity = item.rarity;
       }
-      addHistory(item, 'кейс');
-    }
-
-    function recordUpgrade(win, payout) {
-      stats.upgradesTotal++;
-      if (win) {
-        stats.upgradesWon++;
-        if (payout > stats.bestWin) stats.bestWin = payout;
-      }
-      saveStats();
-      renderProfile();
+      addHistory(item, source || 'кейс');
     }
 
     // ---------- Переключение режимов ----------
@@ -899,12 +938,13 @@
     }
 
     // ---------- Построение ленты ----------
-    function buildStrip(winner) {
+    function buildStrip(winner, pool) {
+      const items = pool || currentCase.items;
       rouletteEl.classList.remove('animate');
       rouletteEl.style.transform = 'translateX(0)';
       rouletteEl.innerHTML = '';
       for (let i = 0; i < STRIP_LEN; i++) {
-        const item = i === WINNER_INDEX ? winner : pickItem(currentCase.items);
+        const item = i === WINNER_INDEX ? winner : pickItem(items);
         const div = document.createElement('div');
         div.className = 'item ' + item.rarity;
         div.innerHTML =
@@ -913,6 +953,26 @@
           `<div class="value">${item.value} 🪙</div>`;
         rouletteEl.appendChild(div);
       }
+    }
+
+    // Запуск анимации рулетки (общая для обычного и бесплатного кейса)
+    function animateStrip(pool, onFinish) {
+      const jitter = (Math.random() - 0.5) * (ITEM_W * 0.6);
+      const offset = WINNER_INDEX * (ITEM_W + GAP) - rouletteEl.parentElement.clientWidth / 2 + ITEM_W / 2 - jitter;
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          rouletteEl.classList.add('animate');
+          rouletteEl.style.transform = `translateX(${-offset}px)`;
+        });
+      });
+
+      const tick = setInterval(() => {
+        tg && tg.HapticFeedback.selectionChanged();
+      }, 350);
+      setTimeout(() => clearInterval(tick), 4600);
+
+      setTimeout(onFinish, 5100);
     }
 
     // ---------- Кейсы: прокрутка ----------
@@ -932,32 +992,19 @@
       saveBalance();
       spinning = true;
       spinBtn.disabled = true;
+      freeBtn.disabled = true;
       resultEl.textContent = '';
 
       const winner = pickItem(currentCase.items);
       buildStrip(winner);
 
-      const jitter = (Math.random() - 0.5) * (ITEM_W * 0.6);
-      const offset = WINNER_INDEX * (ITEM_W + GAP) - rouletteEl.parentElement.clientWidth / 2 + ITEM_W / 2 - jitter;
-
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          rouletteEl.classList.add('animate');
-          rouletteEl.style.transform = `translateX(${-offset}px)`;
-        });
-      });
-
-      const tick = setInterval(() => {
-        tg && tg.HapticFeedback.selectionChanged();
-      }, 350);
-      setTimeout(() => clearInterval(tick), 4600);
-
-      setTimeout(async () => {
+      animateStrip(currentCase.items, async () => {
         await addOnServer(winner.value);
         balance += winner.value;
         saveBalance();
         spinning = false;
         spinBtn.disabled = false;
+        refreshFreeUI();
 
         resultEl.innerHTML =
           `Выпало: <span style="color:var(--${winner.rarity})">${winner.emoji} ${winner.name}</span>` +
@@ -966,7 +1013,7 @@
           winner.value >= 1000 ? 'success' : 'warning'
         );
 
-        recordCaseDrop(winner);
+        recordCaseDrop(winner, 'кейс');
 
         if (tg && tg.initData) {
           tg.sendData(JSON.stringify({
@@ -976,7 +1023,7 @@
             value: winner.value
           }));
         }
-      }, 5100);
+      });
     }
 
     spinBtn.addEventListener('click', spin);
@@ -1028,6 +1075,85 @@
     renderCases();
     updateSpinBtn();
     renderOdds();
+
+    // ---------- БЕСПЛАТНЫЙ КЕЙС ----------
+    const freeBtn = document.getElementById('freeBtn');
+    const freeSub = document.getElementById('freeSub');
+
+    function getFreeUsedAt() {
+      try { return parseInt(localStorage.getItem('free_case_at') || '0', 10); }
+      catch (e) { return 0; }
+    }
+
+    function isFreeReady() {
+      return Date.now() >= getFreeUsedAt() + FREE_COOLDOWN;
+    }
+
+    function fmtCountdown(ms) {
+      const s = Math.max(0, Math.ceil(ms / 1000));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+
+    function refreshFreeUI() {
+      if (spinning) return;
+      if (isFreeReady()) {
+        freeBtn.disabled = false;
+        freeBtn.textContent = 'Забрать';
+        freeSub.textContent = 'Доступен прямо сейчас!';
+      } else {
+        freeBtn.disabled = true;
+        freeBtn.textContent = 'Уже забрал';
+        freeSub.textContent = `Следующий через ${fmtCountdown(getFreeUsedAt() + FREE_COOLDOWN - Date.now())}`;
+      }
+    }
+
+    freeBtn.addEventListener('click', async () => {
+      if (spinning || !isFreeReady()) return;
+
+      spinning = true;
+      freeBtn.disabled = true;
+      spinBtn.disabled = true;
+      resultEl.textContent = '';
+
+      // Запоминаем время — теперь кейс снова доступен через сутки
+      try { localStorage.setItem('free_case_at', Date.now()); } catch (e) {}
+
+      const winner = pickItem(CASE_FREE_ITEMS);
+      buildStrip(winner, CASE_FREE_ITEMS);
+
+      animateStrip(CASE_FREE_ITEMS, async () => {
+        await addOnServer(winner.value);
+        balance += winner.value;
+        saveBalance();
+        spinning = false;
+        spinBtn.disabled = false;
+        refreshFreeUI();
+
+        resultEl.innerHTML =
+          `🎁 Бесплатный кейс: <span style="color:var(--${winner.rarity})">${winner.emoji} ${winner.name}</span>` +
+          ` · +${winner.value} 🪙`;
+        tg && tg.HapticFeedback.notificationOccurred(
+          winner.value >= 1000 ? 'success' : 'warning'
+        );
+
+        recordCaseDrop(winner, 'бесплатный');
+
+        if (tg && tg.initData) {
+          tg.sendData(JSON.stringify({
+            action: 'free_case',
+            prize: winner.name,
+            value: winner.value
+          }));
+        }
+      });
+    });
+
+    // Обновляем таймер бесплатного кейса каждую секунду
+    setInterval(refreshFreeUI, 1000);
+    refreshFreeUI();
 
     // ---------- РЕЖИМ АПГРЕЙД ----------
     const upBtn = document.getElementById('upBtn');
@@ -1349,7 +1475,7 @@
         row.innerHTML =
           `<span class="h-emoji">${h.emoji}</span>` +
           `<span class="h-name" style="color:var(--${h.rarity})">${h.name}</span>` +
-          `<span class="h-tag">${h.src === 'апгрейд' ? 'апгрейд' : 'кейс'}</span>` +
+          `<span class="h-tag">${h.src}</span>` +
           `<span class="h-val">+${h.value} 🪙</span>`;
         list.appendChild(row);
       }
